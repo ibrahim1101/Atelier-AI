@@ -1,0 +1,925 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0A0B0E">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/mobile/manifest.json">
+<link rel="icon" href="/favicon.ico" type="image/svg+xml">
+<title>Atelier AI Mobile</title>
+<style>
+  :root {
+    --bg: #0A0B0E;
+    --side: #111319;
+    --card: #161921;
+    --elevated: #1D212B;
+    --border: rgba(255,255,255,.08);
+    --border-accent: rgba(229,145,100,.42);
+    --text: #F4F3F0;
+    --muted: #8A8F9D;
+    --accent: #E59164;
+    --accent-soft: rgba(229,145,100,.14);
+    --good: #6EE7B7;
+    --warn: #F6C96C;
+    --bad: #F28B8B;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', system-ui, sans-serif;
+    overflow: hidden;
+  }
+  .shell {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    background:
+      radial-gradient(ellipse 90% 42% at 50% -12%, rgba(229,145,100,.08), transparent 70%),
+      var(--bg);
+  }
+
+  /* Compact sleek header / native status strip */
+  header {
+    padding: 10px 14px;
+    background: rgba(10,11,14,.82);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    z-index: 10;
+  }
+  body.native header {
+    padding: 7px 12px;
+    background: rgba(17,19,25,.75);
+  }
+  .brand {
+    font-size: 14.5px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+  }
+  body.native .brand { display: none; }
+  .logo {
+    width: 26px; height: 26px;
+    border-radius: 8px;
+    background: var(--accent-soft);
+    border: 1px solid var(--border-accent);
+    color: #F3C1A2;
+    display: grid; place-items: center;
+    font-size: 12px; font-weight: 900;
+  }
+  .pills {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .pills::-webkit-scrollbar { display: none; }
+  body.native .pills { flex: 1; }
+  .pill {
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: .03em;
+    padding: 5px 9px;
+    border-radius: 999px;
+    background: rgba(255,255,255,.04);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+    transition: background .2s var(--ease), border-color .2s var(--ease), color .2s var(--ease);
+  }
+  .pill.vram { color: #C9CDD6; font-variant-numeric: tabular-nums; }
+  .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--good);
+    box-shadow: 0 0 8px rgba(110,231,183,.65);
+    transition: background .25s ease, box-shadow .25s ease;
+  }
+  .dot.off {
+    background: var(--bad);
+    box-shadow: none;
+    opacity: .85;
+  }
+  .head-acts {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    flex-shrink: 0;
+  }
+  .hbtn {
+    background: rgba(255,255,255,.05);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 5px 10px;
+    font: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: transform .12s var(--ease), background .18s var(--ease), border-color .18s var(--ease);
+  }
+  .hbtn:active { transform: scale(0.93); background: rgba(255,255,255,.1); }
+
+  /* Messages stage */
+  .messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 14px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+  }
+  .empty {
+    margin: auto;
+    text-align: center;
+    padding: 16px 8px;
+    max-width: 340px;
+    animation: fadeUp .5s var(--ease) both;
+  }
+  .empty-orb {
+    width: 64px; height: 64px;
+    margin: 0 auto 14px;
+    border-radius: 20px;
+    background: var(--side);
+    border: 1px solid var(--border-accent);
+    color: #F5C8AC;
+    font-size: 24px;
+    font-weight: 900;
+    display: grid;
+    place-items: center;
+    box-shadow: 0 0 40px rgba(229,145,100,.18);
+    animation: orbBreathe 3.6s ease-in-out infinite;
+  }
+  .empty h2 {
+    margin: 0 0 8px;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+  }
+  .empty p {
+    color: var(--muted);
+    font-size: 13.5px;
+    line-height: 1.5;
+    margin: 0 0 20px;
+  }
+  .quick { display: flex; flex-direction: column; gap: 8px; }
+  .quick button {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 14px;
+    padding: 12px 14px;
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 500;
+    text-align: left;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: transform .14s var(--ease), border-color .2s var(--ease), background .2s var(--ease);
+  }
+  .quick button span.arr { color: var(--muted); font-size: 13px; }
+  .quick button:active {
+    transform: scale(0.97);
+    border-color: var(--border-accent);
+    background: var(--elevated);
+  }
+
+  /* Message bubbles */
+  .msg-wrap-u {
+    align-self: flex-end;
+    max-width: 85%;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+  }
+  .msg-u {
+    background: linear-gradient(180deg, #252936, #1F232E);
+    border: 1px solid rgba(255,255,255,.1);
+    border-radius: 18px 18px 5px 18px;
+    padding: 10px 14px;
+    font-size: 14px;
+    line-height: 1.45;
+    word-break: break-word;
+  }
+  .msg-meta-acts {
+    display: flex;
+    gap: 10px;
+    padding: 0 4px;
+  }
+  .tiny-act {
+    background: none;
+    border: 0;
+    color: var(--muted);
+    font: inherit;
+    font-size: 11px;
+    padding: 2px 2px;
+    cursor: pointer;
+    transition: color .15s ease, transform .12s ease;
+  }
+  .tiny-act:active { color: var(--accent); transform: scale(0.94); }
+
+  .msg-a {
+    align-self: flex-start;
+    max-width: 96%;
+    min-width: 120px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 18px 18px 18px 5px;
+    padding: 12px 13px;
+    font-size: 13.5px;
+    line-height: 1.5;
+    word-break: break-word;
+  }
+  .msg-a.anim, .msg-wrap-u.anim {
+    animation: msgIn .32s var(--ease) both;
+  }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 7px; }
+  .chip {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2.5px 8px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    border: 1px solid rgba(229,145,100,.22);
+    color: #F4C09E;
+  }
+  .msg-a .txt { white-space: pre-wrap; }
+  .msg-a img, .msg-a video {
+    width: 100%;
+    border-radius: 12px;
+    margin-top: 9px;
+    background: #050608;
+    display: block;
+    border: 1px solid rgba(255,255,255,.06);
+  }
+  .msg-a img.reveal {
+    animation: mediaReveal .42s var(--ease) both;
+  }
+
+  /* Live job progress bar + shimmer */
+  .prog-card {
+    margin-top: 9px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: #10131A;
+    border: 1px solid rgba(229,145,100,.22);
+  }
+  .prog-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    font-weight: 600;
+    color: #F3C3A3;
+    margin-bottom: 7px;
+  }
+  .prog-head .p-left { display: inline-flex; align-items: center; gap: 6px; }
+  .pulse-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: pulseDot 1.2s ease-in-out infinite;
+  }
+  .prog-track {
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(255,255,255,.08);
+    overflow: hidden;
+    position: relative;
+  }
+  .prog-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #E59164, #F7C19C);
+    transition: width .35s var(--ease);
+  }
+  .prog-fill.indet {
+    width: 40% !important;
+    animation: indetSlide 1.35s ease-in-out infinite;
+  }
+  .prog-skel {
+    height: 140px;
+    border-radius: 10px;
+    margin-top: 8px;
+    background: linear-gradient(100deg, #151821 30%, #202532 50%, #151821 70%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s linear infinite;
+  }
+
+  /* Typing indicator */
+  .typing {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 12px 15px;
+    border-radius: 16px 16px 16px 5px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    animation: msgIn .24s var(--ease) both;
+  }
+  .typing i {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    opacity: .4;
+    animation: typingBounce 1.1s ease-in-out infinite;
+  }
+  .typing i:nth-child(2) { animation-delay: .15s; }
+  .typing i:nth-child(3) { animation-delay: .30s; }
+
+  .acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+  .btn {
+    background: var(--elevated);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 7px 11px;
+    font: inherit;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform .12s var(--ease), background .18s ease, border-color .18s ease;
+  }
+  .btn:active { transform: scale(0.94); border-color: var(--border-accent); }
+  .btn.pri { background: var(--accent); color: #160F0B; border-color: var(--accent); }
+  .btn.danger { color: var(--bad); border-color: rgba(242,139,139,.28); background: rgba(242,139,139,.08); }
+
+  /* Floating minimalist composer */
+  .composer {
+    padding: 8px 12px calc(10px + env(safe-area-inset-bottom));
+    background: linear-gradient(180deg, rgba(10,11,14,0), rgba(10,11,14,.92) 28%);
+  }
+  .attach-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 7px;
+  }
+  .bar {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    background: #14171F;
+    border: 1px solid rgba(255,255,255,.11);
+    border-radius: 24px;
+    padding: 6px 7px 6px 7px;
+    transition: border-color .22s var(--ease), box-shadow .22s var(--ease);
+  }
+  .bar:focus-within {
+    border-color: rgba(229,145,100,.55);
+    box-shadow: 0 0 0 3px rgba(229,145,100,.12);
+  }
+  textarea {
+    flex: 1;
+    background: transparent;
+    border: 0;
+    outline: 0;
+    color: var(--text);
+    font: inherit;
+    font-size: 14.5px;
+    line-height: 1.4;
+    resize: none;
+    max-height: 120px;
+    min-height: 24px;
+    padding: 7px 2px;
+  }
+  textarea::placeholder { color: #6B7080; }
+  .icon {
+    width: 38px; height: 38px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,.06);
+    background: #202430;
+    color: var(--text);
+    font-size: 16px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    transition: transform .12s var(--ease), background .18s ease, opacity .18s ease;
+  }
+  .icon:active { transform: scale(0.91); }
+  .icon.send {
+    background: var(--accent);
+    color: #16100C;
+    border-color: transparent;
+    font-size: 17px;
+    font-weight: 900;
+  }
+  .icon.send:disabled { opacity: .45; }
+
+  /* Modals / bottom sheets */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(5,6,8,.76);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    display: none;
+    z-index: 90;
+    opacity: 0;
+    transition: opacity .22s ease;
+  }
+  .overlay.open { display: flex; opacity: 1; }
+  .overlay.center { align-items: center; justify-content: center; padding: 22px; }
+  .overlay.bottom { align-items: flex-end; justify-content: center; }
+  .sheet {
+    width: 100%;
+    max-width: 440px;
+    background: var(--side);
+    border: 1px solid var(--border);
+    border-radius: 26px 26px 0 0;
+    padding: 12px 20px calc(22px + env(safe-area-inset-bottom));
+    transform: translateY(28px);
+    transition: transform .28s var(--ease);
+  }
+  .overlay.open .sheet { transform: translateY(0); }
+  .sheet-handle {
+    width: 38px; height: 4px;
+    border-radius: 99px;
+    background: rgba(255,255,255,.22);
+    margin: 0 auto 16px;
+  }
+  .sheet h3 { margin: 0 0 4px; font-size: 18px; letter-spacing: -0.02em; }
+  .sheet p { margin: 0 0 16px; font-size: 12.5px; color: var(--muted); }
+  .sheet-list { display: flex; flex-direction: column; gap: 9px; }
+  .sheet-list .btn { padding: 13px 14px; border-radius: 14px; font-size: 13.5px; text-align: left; }
+
+  .pin-card {
+    width: 100%; max-width: 340px;
+    background: var(--side);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    padding: 24px 20px;
+    text-align: center;
+    transform: scale(0.94);
+    transition: transform .24s var(--ease);
+  }
+  .overlay.open .pin-card { transform: scale(1); }
+  .pin-card input {
+    width: 100%;
+    background: #0C0E13;
+    border: 1px solid var(--border);
+    color: #fff;
+    border-radius: 12px;
+    padding: 13px;
+    font: inherit;
+    font-size: 16px;
+    text-align: center;
+    margin: 14px 0;
+    outline: none;
+  }
+  .pin-card input:focus { border-color: var(--accent); }
+
+  /* Fullscreen image preview */
+  .lightbox {
+    position: fixed;
+    inset: 0;
+    background: rgba(4,5,7,.95);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    z-index: 95;
+    animation: fadeIn .2s ease both;
+  }
+  .lightbox.open { display: flex; }
+  .lightbox img { max-width: 100%; max-height: 88dvh; border-radius: 14px; }
+
+  .toast {
+    position: fixed;
+    top: 56px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-8px);
+    background: rgba(24,27,36,.95);
+    border: 1px solid var(--border-accent);
+    color: #fff;
+    padding: 9px 15px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 500;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 99;
+    transition: opacity .2s ease, transform .24s var(--ease);
+    backdrop-filter: blur(12px);
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @keyframes msgIn {
+    from { opacity: 0; transform: translateY(10px) scale(0.985); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes mediaReveal {
+    from { opacity: 0; transform: scale(0.975); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  @keyframes orbBreathe {
+    0%, 100% { box-shadow: 0 0 28px rgba(229,145,100,.14); transform: scale(0.98); }
+    50% { box-shadow: 0 0 46px rgba(229,145,100,.30); transform: scale(1.02); }
+  }
+  @keyframes pulseDot {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: .45; transform: scale(0.8); }
+  }
+  @keyframes indetSlide {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(260%); }
+  }
+  @keyframes shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+  @keyframes typingBounce {
+    0%, 80%, 100% { opacity: .35; transform: translateY(0); }
+    40% { opacity: 1; transform: translateY(-4px); }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="brand"><span class="logo">A·</span> Atelier AI</div>
+    <div class="pills">
+      <span class="pill"><span class="dot off" id="cfDot"></span>CF</span>
+      <span class="pill"><span class="dot off" id="olDot"></span>OL</span>
+      <span class="pill vram" id="vramPill" style="display:none"></span>
+    </div>
+    <div class="head-acts">
+      <button class="hbtn" onclick="newChat()" title="New Chat">+ New</button>
+      <button class="hbtn" onclick="openPower()" title="PC Controls">⚡</button>
+    </div>
+  </header>
+
+  <div class="messages" id="msgs">
+    <div class="empty">
+      <div class="empty-orb">A·</div>
+      <h2>Atelier AI</h2>
+      <p>Snap a building or object outside to turn it into a 3D asset — or chat to generate images and videos on your host PC.</p>
+      <div class="quick">
+        <button onclick="document.getElementById('cam').click()"><span>📸 Snap Photo → 3D / Reference</span><span class="arr">→</span></button>
+        <button onclick="sendQuick('a black car driving in heavy rain')"><span>🚗 Generate concept image</span><span class="arr">→</span></button>
+        <button onclick="sendQuick('a lone traveller standing in rain, warm lanterns')"><span>♙ Generate character portrait</span><span class="arr">→</span></button>
+        <button onclick="startEngines()"><span>⚡ Start ComfyUI &amp; Ollama</span><span class="arr">→</span></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="composer">
+    <div class="attach-row" id="attRow"></div>
+    <div class="bar">
+      <button class="icon" onclick="document.getElementById('cam').click()" title="Camera">📸</button>
+      <textarea id="inp" rows="1" placeholder="Message or describe what to create…"></textarea>
+      <button class="icon send" id="sendBtn" onclick="send()" title="Send">↑</button>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="cam" accept="image/*" capture="environment" hidden>
+<div class="toast" id="toast"></div>
+
+<div class="overlay bottom" id="powerSheet" onclick="if(event.target===this)closePower()">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <h3>PC Controls</h3>
+    <p>Manage AI engines and VRAM on your host PC.</p>
+    <div class="sheet-list">
+      <button class="btn pri" onclick="closePower();startEngines()">⚡ Start ComfyUI &amp; Ollama</button>
+      <button class="btn" onclick="closePower();freeVram()">🧹 Free GPU VRAM</button>
+      <button class="btn" onclick="closePower();newChat()">✦ Start Fresh Chat</button>
+      <button class="btn danger" onclick="closePower();stopEngines()">■ Stop AI Engines</button>
+      <button class="btn" style="text-align:center;color:var(--muted)" onclick="closePower()">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay center" id="pinBox">
+  <div class="pin-card">
+    <h3 style="margin:0 0 6px">Atelier AI PIN</h3>
+    <p style="margin:0;color:var(--muted);font-size:13px">Enter your Remote Mode PIN from PC Settings.</p>
+    <input id="pinInp" type="password" placeholder="Studio PIN" onkeydown="if(event.key==='Enter')savePin()">
+    <button class="btn pri" style="width:100%;padding:12px;border-radius:12px" onclick="savePin()">Unlock Studio</button>
+  </div>
+</div>
+
+<div class="lightbox" id="lightbox" onclick="this.classList.remove('open')">
+  <img id="lbImg" alt="">
+</div>
+
+<script>
+if (new URLSearchParams(location.search).get('native') === '1' || /IbrahimStudio/i.test(navigator.userAgent)) {
+  document.body.classList.add('native');
+}
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/mobile/sw.js').catch(()=>{});
+
+let nativePin = '';
+try { if (window.StudioNative && typeof window.StudioNative.getPin === 'function') nativePin = window.StudioNative.getPin() || ''; } catch (_) {}
+let pin = nativePin || '';
+try { localStorage.removeItem('studio_pin'); } catch {}
+let chatId = localStorage.getItem('studio_mobile_chat') || '';
+let attached = null;
+let messages = [], jobs = [], assets = [];
+let sending = false;
+let lastMsgCount = 0;
+let jobProgress = {};
+let pollTimer = null;
+
+const inp = document.getElementById('inp');
+inp.addEventListener('input', () => {
+  inp.style.height = 'auto';
+  inp.style.height = Math.min(inp.scrollHeight, 120) + 'px';
+});
+inp.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); }
+});
+
+const toast = s => {
+  const t = document.getElementById('toast');
+  t.textContent = s;
+  t.classList.add('show');
+  clearTimeout(t._t);
+  t._t = setTimeout(() => t.classList.remove('show'), 2800);
+};
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+async function api(path, method='GET', body) {
+  const headers = {};
+  if (pin) headers['X-Studio-Pin'] = pin;
+  const opts = { method, headers };
+  if (body !== undefined) { headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
+  const r = await fetch('/api/' + path, opts);
+  if (r.status === 401) { document.getElementById('pinBox').classList.add('open'); throw Error('PIN required'); }
+  const d = await r.json();
+  if (!r.ok) throw Error(d.detail || r.statusText);
+  return d;
+}
+
+function savePin() {
+  pin = document.getElementById('pinInp').value.trim();
+  try { if (window.StudioNative && typeof window.StudioNative.savePin === 'function') window.StudioNative.savePin(pin); } catch (_) {}
+  document.getElementById('pinBox').classList.remove('open');
+  boot();
+}
+
+function openPower() { document.getElementById('powerSheet').classList.add('open'); }
+function closePower() { document.getElementById('powerSheet').classList.remove('open'); }
+function openLightbox(src) {
+  document.getElementById('lbImg').src = src;
+  document.getElementById('lightbox').classList.add('open');
+}
+
+async function boot() {
+  try {
+    await refreshStatus();
+    if (!chatId) {
+      const c = await api('chats', 'POST', { title: 'Mobile Chat' });
+      chatId = c.id;
+      localStorage.setItem('studio_mobile_chat', chatId);
+    }
+    messages = await api(`chats/${chatId}/messages`);
+    lastMsgCount = 0;
+    render();
+  } catch (e) { toast(e.message); }
+}
+
+async function newChat() {
+  try {
+    const c = await api('chats', 'POST', { title: 'Mobile Chat' });
+    chatId = c.id;
+    localStorage.setItem('studio_mobile_chat', chatId);
+    messages = [];
+    lastMsgCount = 0;
+    attached = null;
+    document.getElementById('attRow').innerHTML = '';
+    location.reload();
+  } catch (e) { toast(e.message); }
+}
+
+async function refreshStatus() {
+  const [st, j, a] = await Promise.all([api('gpu/status'), api('jobs'), api('assets')]);
+  jobs = j; assets = a;
+  document.getElementById('cfDot').className = 'dot' + (st.comfyui?.online ? '' : ' off');
+  document.getElementById('olDot').className = 'dot' + (st.ollama_online ? '' : ' off');
+  const vp = document.getElementById('vramPill');
+  if (st.gpu && st.gpu[0] && st.gpu[0].free_mb) {
+    vp.textContent = (Number(st.gpu[0].free_mb) / 1024).toFixed(1) + 'G free';
+    vp.style.display = 'inline-flex';
+  }
+  const active = jobs.filter(x => x.status === 'queued' || x.status === 'running').slice(0, 3);
+  await Promise.all(active.map(async x => {
+    try {
+      const p = await api(`jobs/${x.id}/progress`);
+      jobProgress[x.id] = p;
+    } catch (_) {}
+  }));
+  schedulePoll(active.length > 0);
+}
+
+function schedulePoll(fast) {
+  clearTimeout(pollTimer);
+  pollTimer = setTimeout(poll, fast ? 1600 : 6000);
+}
+
+function copyText(txt) {
+  navigator.clipboard?.writeText(txt).then(() => toast('Copied prompt')).catch(() => toast('Copy unavailable'));
+}
+
+function render(forceScroll = false) {
+  if (!messages.length && !sending) return;
+  const box = document.getElementById('msgs');
+  const wasNearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 110;
+
+  const html = messages.map((m, idx) => {
+    const isNew = idx >= lastMsgCount;
+    const anim = isNew ? ' anim' : '';
+    if (m.role === 'user') {
+      const safe = esc(m.content);
+      const isLastUser = idx === messages.length - 1 || (idx === messages.length - 2 && messages[messages.length - 1].role !== 'user');
+      return `<div class="msg-wrap-u${anim}">
+        <div class="msg-u">${safe}</div>
+        <div class="msg-meta-acts">
+          <button class="tiny-act" onclick="copyText(decodeURIComponent('${encodeURIComponent(m.content)}'))">Copy</button>
+          ${isLastUser ? `<button class="tiny-act" onclick="sendQuick(decodeURIComponent('${encodeURIComponent(m.content)}'))">↻ Retry</button>` : ''}
+        </div>
+      </div>`;
+    }
+    const meta = m.meta || {};
+    const chips = (meta.chips || []).map(c => `<span class="chip">${esc(c)}</span>`).join('');
+    let media = '', acts = '', progHtml = '';
+
+    if (meta.job_id) {
+      const job = jobs.find(j => j.id === meta.job_id);
+      const jobAssets = assets.filter(a => { try { return JSON.parse(a.metadata || '{}').job_id === meta.job_id; } catch (_) { return false; } });
+      media = jobAssets.map(a => {
+        const u = `/api/assets/${a.id}/file`;
+        if (/\.(mp4|webm|mov)$/i.test(a.stored_path)) return `<video controls playsinline src="${u}"></video>`;
+        if (/\.(png|jpg|jpeg|webp)$/i.test(a.stored_path)) return `<img class="reveal" src="${u}" onclick="openLightbox('${u}')">`;
+        return `<div style="margin-top:8px;color:var(--accent)">📦 ${esc(a.name)}</div>`;
+      }).join('');
+
+      if (!jobAssets.length && job && (job.status === 'queued' || job.status === 'running')) {
+        const pr = jobProgress[job.id]?.progress;
+        const pct = pr && pr.max > 0 ? Math.min(100, Math.round(pr.pct)) : null;
+        const label = pct !== null ? `Step ${pr.value}/${pr.max} · ${pct}%` : (job.status === 'queued' ? 'Queued on RTX 5080…' : 'Generating…');
+        progHtml = `<div class="prog-card">
+          <div class="prog-head"><span class="p-left"><span class="pulse-dot"></span>${esc(label)}</span><span>${pct !== null ? pct + '%' : ''}</span></div>
+          <div class="prog-track"><div class="prog-fill${pct === null ? ' indet' : ''}" style="width:${pct ?? 40}%"></div></div>
+          <div class="prog-skel"></div>
+        </div>`;
+      } else if (!jobAssets.length && job && job.status === 'failed') {
+        progHtml = `<div class="prog-card" style="border-color:rgba(242,139,139,.35)">
+          <div class="prog-head" style="color:var(--bad);margin:0"><span>Generation failed</span></div>
+        </div>`;
+      }
+
+      if (jobAssets.length === 1 && /\.(png|jpg|jpeg|webp)$/i.test(jobAssets[0].stored_path)) {
+        const aid = jobAssets[0].id;
+        acts = `<div class="acts">
+          <button class="btn" onclick="assetAction('${aid}','animate')">🎬 Animate</button>
+          <button class="btn" onclick="assetAction('${aid}','upscale')">↑ 4× Upscale</button>
+          <button class="btn" onclick="assetAction('${aid}','to-3d')">🧊 Make 3D</button>
+        </div>`;
+      }
+    }
+    return `<div class="msg-a${anim}">${chips ? `<div class="chips">${chips}</div>` : ''}<div class="txt">${esc(m.content)}</div>${progHtml}${media}${acts}</div>`;
+  }).join('');
+
+  const typingHtml = sending ? `<div class="typing"><i></i><i></i><i></i></div>` : '';
+  box.innerHTML = html + typingHtml;
+  lastMsgCount = messages.length;
+  if (forceScroll || wasNearBottom) box.scrollTop = box.scrollHeight;
+}
+
+async function sendQuick(txt) {
+  inp.value = txt;
+  await send();
+}
+
+async function send() {
+  const prompt = inp.value.trim();
+  if (!prompt || sending) return;
+  inp.value = '';
+  inp.style.height = 'auto';
+  sending = true;
+  document.getElementById('sendBtn').disabled = true;
+  try {
+    if (!chatId) {
+      const c = await api('chats', 'POST', { title: 'Mobile Chat' });
+      chatId = c.id;
+      localStorage.setItem('studio_mobile_chat', chatId);
+    }
+    messages.push({ role: 'user', content: prompt, _optimistic: true });
+    render(true);
+    const body = { prompt, mode: 'auto' };
+    if (attached) body.asset_id = attached.id;
+    const r = await api(`chats/${chatId}/send`, 'POST', body);
+    messages.pop();
+    messages.push(r.user_message, r.assistant_message);
+    attached = null;
+    document.getElementById('attRow').innerHTML = '';
+    sending = false;
+    document.getElementById('sendBtn').disabled = false;
+    lastMsgCount = Math.max(0, messages.length - 1);
+    render(true);
+    schedulePoll(true);
+  } catch (e) {
+    if (messages.length && messages[messages.length - 1]._optimistic) messages.pop();
+    sending = false;
+    document.getElementById('sendBtn').disabled = false;
+    render(false);
+    toast(e.message);
+  }
+}
+
+document.getElementById('cam').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const form = new FormData(); form.append('file', f);
+  const headers = pin ? { 'X-Studio-Pin': pin } : {};
+  toast('Uploading photo to PC…');
+  try {
+    const r = await fetch('/api/upload', { method: 'POST', body: form, headers });
+    const d = await r.json();
+    if (!r.ok) throw Error(d.detail);
+    attached = d.asset;
+    document.getElementById('attRow').innerHTML = `
+      <span class="pill">📸 ${esc(f.name)}</span>
+      <button class="btn pri" onclick="assetAction('${attached.id}','to-3d')">🧊 Make 3D</button>
+      <button class="btn" onclick="assetAction('${attached.id}','animate')">🎬 Animate</button>
+      <button class="btn" onclick="attached=null;document.getElementById('attRow').innerHTML=''">✕</button>
+    `;
+    toast('Photo uploaded — tap Make 3D or chat!');
+  } catch (err) { toast(err.message); }
+  e.target.value = '';
+};
+
+async function assetAction(aid, action) {
+  try {
+    await api(`assets/${aid}/${action}`, 'POST', {});
+    toast(`Queued ${action} on RTX 5080`);
+    schedulePoll(true);
+  } catch (e) { toast(e.message); }
+}
+
+async function startEngines() {
+  try {
+    await Promise.all([api('ollama/start', 'POST'), api('comfyui/start', 'POST')]);
+    toast('Starting Ollama & ComfyUI…');
+    setTimeout(poll, 3500);
+  } catch (e) { toast(e.message); }
+}
+
+async function stopEngines() {
+  try {
+    await Promise.all([api('ollama/stop', 'POST'), api('comfyui/stop', 'POST')]);
+    toast('Stopping AI engines on PC');
+    setTimeout(poll, 2500);
+  } catch (e) { toast(e.message); }
+}
+
+async function freeVram() {
+  try {
+    await api('gpu/free', 'POST', {});
+    toast('VRAM freed on RTX 5080');
+    setTimeout(poll, 1500);
+  } catch (e) { toast(e.message); }
+}
+
+async function poll() {
+  try { await refreshStatus(); render(false); } catch (_) { schedulePoll(false); }
+}
+boot();
+</script>
+</body>
+</html>

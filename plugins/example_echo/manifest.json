@@ -1,0 +1,26 @@
+{
+  "id": "example_echo",
+  "name": "Example Echo Adapter (Template)",
+  "version": "1.0.0",
+  "api_version": "1.0",
+  "capabilities": ["text_reasoning"],
+  "runtime": "python",
+  "entry": "adapter.py",
+  "isolation": "in-process-safe",
+  "dependencies": [],
+  "models": [],
+  "resource_estimates": {
+    "vram_gb": 0.0,
+    "ram_gb": 0.05,
+    "disk_mb": 0.1
+  },
+  "config_schema": {
+    "prefix": {"type": "string", "default": "Echo:", "required": false}
+  },
+  "permissions": ["none"],
+  "network_required": false,
+  "health_check": {"entry": "adapter.py"},
+  "update_policy": "manual",
+  "license": "MIT",
+  "commercial_ok": "yes"
+}

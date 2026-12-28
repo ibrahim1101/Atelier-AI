@@ -1,0 +1,17 @@
+{
+  "name": "Ibrahim's Studio",
+  "short_name": "Ibrahim Studio",
+  "description": "Remote AI asset & 3D studio connected to your home RTX 5080 PC.",
+  "start_url": "/mobile",
+  "display": "standalone",
+  "background_color": "#0c0d10",
+  "theme_color": "#0c0d10",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/favicon.ico",
+      "sizes": "64x64",
+      "type": "image/svg+xml"
+    }
+  ]
+}

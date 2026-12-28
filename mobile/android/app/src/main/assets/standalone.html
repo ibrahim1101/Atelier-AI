@@ -1,0 +1,840 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>Atelier AI</title>
+<style>
+  :root {
+    --bg: #08090c; --bg-2: #0d0f15; --card: rgba(20,23,31,0.88); --card-solid: #14171f;
+    --elev: #1b1f29; --line: rgba(255,255,255,0.085); --line-strong: rgba(255,255,255,0.16);
+    --text: #f5f4f0; --muted: #8d92a0; --accent: #e59164; --accent-bright: #f7be97;
+    --accent-soft: rgba(229,145,100,0.15); --accent-glow: rgba(229,145,100,0.34);
+    --ok: #6ee7b7; --warn: #f6c96c; --bad: #f28b8b; --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.14) transparent; }
+  *::-webkit-scrollbar { width: 4px; height: 4px; }
+  *::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 99px; }
+  button:active { transform: scale(0.96); }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; -webkit-font-smoothing: antialiased;
+  }
+  body::before {
+    content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background: radial-gradient(ellipse 90% 45% at 50% -10%, rgba(229,145,100,0.14), transparent 65%);
+  }
+  .app { position: relative; z-index: 1; display: flex; flex-direction: column; height: 100dvh; }
+  header {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: calc(10px + env(safe-area-inset-top)) 12px 10px;
+    border-bottom: 1px solid var(--line); background: rgba(11,13,18,0.82); backdrop-filter: blur(18px);
+  }
+  .h-left, .h-right { display: flex; align-items: center; gap: 6px; }
+  .icon-btn {
+    all: unset; cursor: pointer; width: 34px; height: 34px; border-radius: 10px;
+    display: grid; place-items: center; color: var(--text); font-size: 16px;
+    background: rgba(255,255,255,0.045); border: 1px solid var(--line); transition: transform .15s var(--ease);
+  }
+  .icon-btn:active { transform: scale(0.92); background: var(--accent-soft); }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; }
+  .mark {
+    width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center;
+    background: linear-gradient(145deg, #2a1e18, #14171f); border: 1px solid rgba(229,145,100,0.48);
+    color: var(--accent-bright); font-size: 12px; font-weight: 800;
+  }
+  .ep-pill {
+    display: inline-flex; align-items: center; gap: 4px; cursor: pointer;
+    font-size: 10.5px; font-weight: 700; padding: 5px 8px; border-radius: 999px;
+    background: rgba(255,255,255,0.04); border: 1px solid var(--line); color: var(--muted);
+  }
+  .ep-pill.ok { color: #d8f8e8; border-color: rgba(110,231,183,0.3); }
+  .dot { width: 6px; height: 6px; border-radius: 999px; background: var(--bad); }
+  .ep-pill.ok .dot { background: var(--ok); box-shadow: 0 0 8px rgba(110,231,183,0.65); }
+  .ep-pill.loading .dot { background: var(--warn); animation: pulse 1s infinite; }
+
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .4; } }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes breathe { 0%,100% { transform: scale(.95); opacity: .65; } 50% { transform: scale(1.09); opacity: 1; } }
+  @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+
+  main { flex: 1; overflow-y: auto; padding: 14px 12px 18px; display: flex; flex-direction: column; gap: 11px; scroll-behavior: smooth; }
+  .welcome { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 16px 8px; animation: fadeUp .4s var(--ease); }
+  .orb-wrap { position: relative; width: 104px; height: 104px; display: grid; place-items: center; margin-bottom: 12px; }
+  .orb-glow { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle, rgba(229,145,100,0.4), transparent 68%); animation: breathe 3.4s infinite ease-in-out; }
+  .orb-ring { position: absolute; inset: 12px; border-radius: 50%; border: 1px solid rgba(229,145,100,0.28); animation: breathe 3.4s infinite ease-in-out reverse; }
+  .orb-core { position: relative; width: 62px; height: 62px; border-radius: 20px; display: grid; place-items: center; background: linear-gradient(155deg, #251d1a, #12151d); border: 1px solid rgba(229,145,100,0.5); color: var(--accent-bright); font-size: 25px; font-weight: 800; }
+  .welcome h1 { margin: 0; font-size: 23px; letter-spacing: -0.03em; }
+  .welcome h1 span { color: var(--accent); }
+  .welcome p { margin: 7px 0 18px; color: var(--muted); font-size: 13px; max-width: 290px; }
+  .starters { display: grid; gap: 8px; width: 100%; max-width: 340px; }
+  .starter {
+    all: unset; cursor: pointer; display: flex; align-items: center; gap: 11px; padding: 11px 13px;
+    border-radius: 14px; text-align: left; background: var(--card); border: 1px solid var(--line);
+  }
+  .starter:active { transform: scale(.97); border-color: rgba(229,145,100,0.45); background: var(--accent-soft); }
+  .starter .s-ico { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: rgba(229,145,100,0.12); font-size: 14px; flex-shrink: 0; }
+  .starter b { display: block; font-size: 13px; }
+  .starter small { display: block; font-size: 11px; color: var(--muted); }
+
+  .msg-wrap { display: flex; flex-direction: column; max-width: 92%; animation: fadeUp .28s var(--ease); }
+  .msg-wrap.u { align-self: flex-end; align-items: flex-end; }
+  .msg-wrap.a { align-self: flex-start; align-items: flex-start; max-width: 95%; }
+  .msg { padding: 11px 13px; border-radius: 16px; line-height: 1.48; font-size: 14px; white-space: pre-wrap; word-break: break-word; }
+  .msg-wrap.u .msg { background: linear-gradient(145deg, #272b38, #1e222d); border: 1px solid rgba(255,255,255,0.12); border-bottom-right-radius: 5px; }
+  .msg-wrap.a .msg { background: var(--card); border: 1px solid var(--line); border-bottom-left-radius: 5px; }
+  .msg-meta { display: flex; align-items: center; gap: 5px; margin-top: 5px; padding: 0 3px; font-size: 10.5px; color: var(--muted); flex-wrap: wrap; }
+  .msg-act {
+    all: unset; cursor: pointer; font-size: 10.5px; font-weight: 600; color: var(--muted);
+    padding: 3px 7px; border-radius: 99px; background: rgba(255,255,255,0.045); border: 1px solid var(--line);
+  }
+  .msg-act.pri { color: var(--accent-bright); border-color: rgba(229,145,100,0.4); background: var(--accent-soft); }
+  .gen-img { display: block; max-width: 100%; border-radius: 12px; margin-top: 8px; border: 1px solid var(--line-strong); }
+  .shimmer-card {
+    width: 240px; height: 190px; border-radius: 12px; margin-top: 8px; border: 1px solid rgba(229,145,100,0.22);
+    background: linear-gradient(110deg, #14171f 25%, #232735 50%, #14171f 75%); background-size: 200% 100%;
+    animation: shimmer 1.6s infinite linear; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    color: var(--accent-bright); font-size: 12px; font-weight: 600;
+  }
+
+  footer {
+    padding: 8px 10px calc(10px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line); background: rgba(11,13,18,0.9); backdrop-filter: blur(18px);
+  }
+  .top-row { display: flex; align-items: center; gap: 6px; margin-bottom: 7px; }
+  .seg { display: inline-flex; padding: 3px; border-radius: 11px; background: rgba(255,255,255,0.045); border: 1px solid var(--line); flex-shrink: 0; }
+  .seg button { all: unset; cursor: pointer; font-size: 11.5px; font-weight: 650; color: var(--muted); padding: 5px 9px; border-radius: 8px; }
+  .seg button.active { background: var(--accent-soft); color: var(--accent-bright); }
+  .model-sel { flex: 1; min-width: 0; font: inherit; font-size: 12px; color: var(--text); background: rgba(255,255,255,0.045); border: 1px solid var(--line); border-radius: 11px; padding: 7px 8px; }
+  .composer-pill { display: flex; align-items: flex-end; gap: 6px; background: var(--card-solid); border: 1px solid var(--line-strong); border-radius: 22px; padding: 5px 6px; }
+  .plus-btn, .enh-btn { all: unset; cursor: pointer; width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0; display: grid; place-items: center; font-size: 16px; color: var(--text); background: rgba(255,255,255,0.06); }
+  .enh-btn { color: var(--accent-bright); font-size: 14px; }
+  textarea { flex: 1; background: transparent; border: none; outline: none; resize: none; color: var(--text); font: inherit; font-size: 14px; line-height: 1.4; padding: 6px 4px; max-height: 110px; min-height: 32px; }
+  .send {
+    all: unset; cursor: pointer; width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
+    display: grid; place-items: center; font-size: 16px; font-weight: 800;
+    background: linear-gradient(145deg, var(--accent-bright), var(--accent)); color: #19110c;
+  }
+  .send.stop { background: #dc2626; color: #fff; font-size: 12px; }
+  .chips-bar { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 6px; }
+  .chips-bar:empty { display: none; }
+  .chip { font-size: 10.5px; color: var(--accent-bright); background: var(--accent-soft); border: 1px solid rgba(229,145,100,0.32); border-radius: 99px; padding: 2px 8px; }
+
+  .scrim { position: fixed; inset: 0; z-index: 30; background: rgba(0,0,0,0.72); display: flex; align-items: flex-end; opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .scrim.open { opacity: 1; pointer-events: auto; }
+  .sheet {
+    width: 100%; max-height: 82dvh; overflow-y: auto; background: #13161e; border-top: 1px solid var(--line-strong);
+    border-radius: 24px 24px 0 0; padding: 12px 18px calc(18px + env(safe-area-inset-bottom));
+    transform: translateY(34px); transition: transform .26s var(--ease); display: flex; flex-direction: column; gap: 10px;
+  }
+  .scrim.open .sheet { transform: translateY(0); }
+  .grab { width: 38px; height: 4px; border-radius: 99px; background: rgba(255,255,255,0.2); margin: 0 auto 4px; }
+  .sheet h3 { margin: 0; font-size: 16.5px; }
+  .sheet label { font-size: 11.5px; color: var(--muted); display: block; margin-bottom: 4px; }
+  .sheet input { width: 100%; font: inherit; font-size: 13.5px; color: var(--text); background: #0b0d12; border: 1px solid var(--line-strong); border-radius: 12px; padding: 10px 12px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .opt-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+  .opt-pill { all: unset; cursor: pointer; font-size: 12px; color: var(--muted); padding: 6px 10px; border-radius: 10px; background: rgba(255,255,255,0.045); border: 1px solid var(--line); }
+  .opt-pill.active { background: var(--accent-soft); color: var(--accent-bright); border-color: rgba(229,145,100,.45); }
+  .btn { all: unset; cursor: pointer; text-align: center; font-size: 13px; font-weight: 650; padding: 11px 12px; border-radius: 12px; background: var(--elev); color: var(--text); border: 1px solid var(--line); }
+  .btn.primary { background: linear-gradient(145deg, var(--accent-bright), var(--accent)); color: #19110c; border: none; }
+  .btn.danger { color: var(--bad); background: rgba(242,139,139,0.08); border-color: rgba(242,139,139,0.25); }
+
+  .drawer-scrim { position: fixed; inset: 0; z-index: 35; background: rgba(0,0,0,0.68); opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .drawer-scrim.open { opacity: 1; pointer-events: auto; }
+  .drawer {
+    position: fixed; top: 0; bottom: 0; left: 0; width: 78%; max-width: 300px; z-index: 36;
+    background: #10131a; border-right: 1px solid var(--line-strong);
+    padding: calc(16px + env(safe-area-inset-top)) 14px calc(16px + env(safe-area-inset-bottom));
+    transform: translateX(-100%); transition: transform .26s var(--ease); display: flex; flex-direction: column; gap: 9px;
+  }
+  .drawer.open { transform: translateX(0); }
+  .chat-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+  .chat-row { display: flex; align-items: center; justify-content: space-between; padding: 9px 10px; border-radius: 10px; font-size: 13px; color: #b9beca; }
+  .chat-row.active { background: var(--accent-soft); color: var(--accent-bright); }
+  .chat-row span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chat-row button { all: unset; cursor: pointer; color: var(--muted); padding: 0 4px; }
+
+  .lightbox, .site-preview {
+    position: fixed; inset: 0; z-index: 50; background: rgba(4,5,8,0.96);
+    display: flex; flex-direction: column; padding: calc(12px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom));
+    opacity: 0; pointer-events: none; transition: opacity .2s;
+  }
+  .lightbox.open, .site-preview.open { opacity: 1; pointer-events: auto; }
+  .lb-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .lb-body { flex: 1; display: grid; place-items: center; overflow: hidden; }
+  .lb-body img { max-width: 100%; max-height: 100%; border-radius: 12px; object-fit: contain; }
+  .site-preview iframe { flex: 1; width: 100%; border: 1px solid var(--line-strong); border-radius: 12px; background: #fff; }
+  .gal-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; max-height: 55vh; overflow-y: auto; }
+  .gal-item { position: relative; aspect-ratio: 1/1; border-radius: 9px; overflow: hidden; border: 1px solid var(--line); }
+  .gal-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .gal-star { position: absolute; top: 4px; right: 4px; font-size: 13px; background: rgba(0,0,0,0.65); border-radius: 99px; width: 22px; height: 22px; display: grid; place-items: center; color: #fbbf24; border: none; }
+  .toast {
+    position: fixed; left: 50%; top: calc(56px + env(safe-area-inset-top)); transform: translate(-50%, -10px);
+    z-index: 80; padding: 8px 13px; border-radius: 99px; font-size: 12px; font-weight: 600;
+    background: #1d212b; border: 1px solid rgba(229,145,100,0.45); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  body.zen header, body.zen footer{display:none!important}
+  .zen-fab{display:none;position:fixed;top:12px;right:12px;z-index:90;border:1px solid rgba(229,145,100,.45);background:rgba(16,18,24,.92);color:#ffd9c4;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:700}
+  body.zen .zen-fab{display:inline-flex;align-items:center;gap:5px}
+  .vault-card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:5px}
+  .vault-card p{margin:0;font-size:12px;color:#d6d8e0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="h-left">
+      <button class="icon-btn" onclick="toggleDrawer(true)">☰</button>
+      <div class="brand"><div class="mark">A·</div>Atelier AI</div>
+    </div>
+    <div class="h-right">
+      <button class="ep-pill" id="olPill" onclick="openCfg()"><span class="dot"></span>OL</button>
+      <button class="ep-pill" id="cfPill" onclick="openCfg()"><span class="dot"></span>CF</button>
+      <button class="icon-btn" onclick="openGallery()">▦</button>
+      <button class="icon-btn" onclick="toggleZen()" title="Zen Focus Mode">⛶</button>
+      <button class="icon-btn" onclick="openCfg()">⚙</button>
+    </div>
+  </header>
+
+  <main id="feed"></main>
+
+  <footer>
+    <div class="top-row">
+      <div class="seg">
+        <button id="mChat" class="active" onclick="setMode('chat')">Chat</button>
+        <button id="mImage" onclick="setMode('image')">Image</button>
+        <button id="mSite" onclick="setMode('site')">Site</button>
+      </div>
+      <select class="model-sel" id="modelSel"><option value="">Auto model</option></select>
+    </div>
+    <div class="chips-bar" id="chipsBar"></div>
+    <div class="composer-pill">
+      <button class="plus-btn" onclick="openOpts()">＋</button>
+      <textarea id="prompt" rows="1" placeholder="Ask anything (live streaming)…"></textarea>
+      <button class="enh-btn" onclick="toggleMic()" title="Voice input">🎤</button>
+      <button class="enh-btn" onclick="enhancePrompt()" title="Enhance prompt with AI">✦</button>
+      <button class="send" id="sendBtn" onclick="onSendOrStop()">↑</button>
+    </div>
+  </footer>
+</div>
+
+<div class="drawer-scrim" id="drawerScrim" onclick="toggleDrawer(false)"></div>
+<aside class="drawer" id="drawer">
+  <div class="brand"><div class="mark">A·</div><span>Chats</span></div>
+  <button class="btn primary" onclick="newChat()">＋ New Chat</button>
+  <div class="chat-list" id="chatList"></div>
+  <button class="btn" onclick="toggleDrawer(false);openGallery()">▦ Saved Gallery</button>
+  <button class="btn" onclick="toggleDrawer(false);openVaultSheet()">★ Prompt Vault</button>
+  <button class="btn" onclick="toggleMobChime()" id="chimeBtn">🔔 Chime: ON</button>
+  <button class="btn" onclick="toggleDrawer(false);exportMobileChat()">⇩ Export Chat (.md)</button>
+  <button class="btn" onclick="toggleDrawer(false);openCfg()">⚙ Direct Endpoints</button>
+  <button class="btn danger" onclick="switchToServerMode()">⇄ PC Server Mode</button>
+</aside>
+
+<div class="scrim" id="cfgSheet" onclick="if(event.target===this)closeSheet('cfgSheet')">
+  <div class="sheet">
+    <div class="grab"></div>
+    <h3>Direct Endpoints</h3>
+    <label>Ollama URL (Chat &amp; Web Builder)</label>
+    <input id="ollamaUrl" placeholder="http://192.168.1.50:11434" autocomplete="off">
+    <label>ComfyUI URL (Images)</label>
+    <input id="comfyUrl" placeholder="http://192.168.1.50:8188" autocomplete="off">
+    <div id="testStatus" style="font-size:12px;color:var(--muted)"></div>
+    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+      <span style="font-size:11px;color:var(--muted)">Accent:</span>
+      <button onclick="setMobAccent('#e59164')" title="Amber" style="width:20px;height:20px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:#e59164"></button>
+      <button onclick="setMobAccent('#38bdf8')" title="Cyan" style="width:20px;height:20px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:#38bdf8"></button>
+      <button onclick="setMobAccent('#34d399')" title="Emerald" style="width:20px;height:20px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:#34d399"></button>
+      <button onclick="setMobAccent('#a78bfa')" title="Violet" style="width:20px;height:20px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:#a78bfa"></button>
+      <button onclick="setMobAccent('#fb7185')" title="Rose" style="width:20px;height:20px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:#fb7185"></button>
+    </div>
+    <div class="grid-2"><button class="btn" onclick="closeSheet('cfgSheet')">Close</button><button class="btn primary" onclick="saveCfg()">Save &amp; Test</button></div>
+  </div>
+</div>
+
+<div class="scrim" id="optSheet" onclick="if(event.target===this)closeSheet('optSheet')">
+  <div class="sheet">
+    <div class="grab"></div>
+    <h3>Options &amp; Templates</h3>
+    <div><label>Aspect Ratio</label><div class="opt-pills" id="arPills"></div></div>
+    <div><label>Quality</label><div class="opt-pills" id="qPills"></div></div>
+    <div class="grid-2">
+      <div><label>Seed (blank = random)</label><input id="optSeed" type="number" placeholder="Random"></div>
+      <div><label>CFG</label><input id="optCfg" type="number" step="0.5" min="1" max="15" value="5.5"></div>
+    </div>
+    <div><label>Negative Prompt</label><input id="optNeg"></div>
+    <div>
+      <label>Quick Workflows</label>
+      <div class="opt-pills">
+        <button class="opt-pill" onclick="closeSheet('optSheet');setMode('image');prefill('Clean isolated game concept art, studio lighting, sharp silhouette')">Concept → 3D</button>
+        <button class="opt-pill" onclick="closeSheet('optSheet');setMode('site');prefill('Build a sleek dark product landing page with hero, features, pricing, FAQ, and contact form')">Landing Page</button>
+        <button class="opt-pill" onclick="closeSheet('optSheet');setMode('site');prefill('Add a 3-tier pricing table with highlighted Pro plan')">+ Pricing</button>
+        <button class="opt-pill" onclick="closeSheet('optSheet');setMode('site');prefill('Add a responsive FAQ accordion section')">+ FAQ</button>
+        <button class="opt-pill" onclick="closeSheet('optSheet');setMode('site');prefill('Add a clean contact form with confirmation toast')">+ Contact</button>
+        <button class="opt-pill" onclick="closeSheet('optSheet');openMobileBatch()">🌙 Wildcard Batch</button>
+        <button class="opt-pill" onclick="closeSheet('optSheet');openSketchSheet()">✎ Sketch</button>
+        <button class="opt-pill" onclick="closeSheet('optSheet');openVaultSheet()">★ Prompt Vault</button>
+      </div>
+    </div>
+    <button class="btn primary" onclick="applyOpts()">Done</button>
+  </div>
+</div>
+
+<div class="scrim" id="galSheet" onclick="if(event.target===this)closeSheet('galSheet')">
+  <div class="sheet">
+    <div class="grab"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h3>Saved Gallery</h3>
+      <div style="display:flex;gap:5px">
+        <button class="opt-pill" onclick="setMobDensity(2)">M</button>
+        <button class="opt-pill" onclick="setMobDensity(3)">S</button>
+        <button class="opt-pill" onclick="exportMobileGrid()">⊞ Grid</button>
+        <button class="opt-pill" id="galFavBtn" onclick="toggleGalFavOnly()">★</button>
+      </div>
+    </div>
+    <div class="gal-grid" id="galGrid"></div>
+    <button class="btn" onclick="closeSheet('galSheet')">Close</button>
+  </div>
+</div>
+
+<div class="lightbox" id="lightbox">
+  <div class="lb-top"><span id="lbTitle" style="font-size:13px;font-weight:700">Preview</span><button class="icon-btn" onclick="closeLb()">✕</button></div>
+  <div class="lb-body"><img id="lbImg" alt="Generated"></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px;margin-top:10px">
+    <button class="btn" onclick="copyLb()">Copy</button>
+    <button class="btn" onclick="reuseLbSeed()">Seed</button>
+    <button class="btn" onclick="saveLbToVault()">★ Save</button>
+    <button class="btn" onclick="convertLbImg()">⇄ Format</button>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:7px">
+    <button class="btn" onclick="cropLbImg()">◫ Crop / WM</button>
+    <button class="btn" onclick="toggleTileLb()">⊞ 3×3 Tile</button>
+    <button class="btn primary" onclick="openLbExt()">Open Original</button>
+  </div>
+</div>
+
+<div class="scrim" id="vaultSheet" onclick="if(event.target===this)closeSheet('vaultSheet')">
+  <div class="sheet">
+    <div class="grab"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+      <h3>Prompt Vault</h3>
+      <div style="display:flex;gap:5px">
+        <button class="opt-pill" onclick="syncPcVault()" title="Pull recipes from PC when on Wi-Fi">⇄ PC Sync</button>
+        <button class="opt-pill" onclick="exportVaultJson()">⇩ JSON</button>
+        <label class="opt-pill" style="cursor:pointer">⇧ JSON<input type="file" accept=".json,application/json" hidden onchange="importVaultJson(this.files[0])"></label>
+        <button class="opt-pill" onclick="addVaultFromComposer()">＋</button>
+      </div>
+    </div>
+    <div id="vaultList" style="display:grid;gap:8px;max-height:52vh;overflow:auto"></div>
+    <button class="btn" onclick="closeSheet('vaultSheet')">Close</button>
+  </div>
+</div>
+
+<div class="scrim" id="sketchSheet" onclick="if(event.target===this)closeSheet('sketchSheet')">
+  <div class="sheet">
+    <div class="grab"></div>
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <h3>Quick Sketch Canvas</h3>
+      <div style="display:flex;gap:6px">
+        <button class="opt-pill" onclick="clearMobSketch()">Clear</button>
+        <button class="opt-pill" onclick="saveMobSketch()">⇩ PNG</button>
+      </div>
+    </div>
+    <div style="display:flex;gap:7px;align-items:center">
+      <button style="width:22px;height:22px;border-radius:50%;border:2px solid #fff;background:#e59164" onclick="mobSkCol='#e59164'"></button>
+      <button style="width:22px;height:22px;border-radius:50%;border:2px solid #fff;background:#fff" onclick="mobSkCol='#fff'"></button>
+      <button style="width:22px;height:22px;border-radius:50%;border:2px solid #fff;background:#6ee7b7" onclick="mobSkCol='#6ee7b7'"></button>
+      <button style="width:22px;height:22px;border-radius:50%;border:2px solid #fff;background:#60a5fa" onclick="mobSkCol='#60a5fa'"></button>
+      <button style="width:22px;height:22px;border-radius:50%;border:2px solid #fff;background:#12151c" onclick="mobSkCol='#12151c'"></button>
+    </div>
+    <canvas id="mobSkCanvas" width="600" height="420" style="width:100%;height:auto;border-radius:12px;border:1px solid var(--line);background:#12151c;touch-action:none"></canvas>
+    <button class="btn primary" onclick="sendMobSketchToChat()">Pin Sketch in Chat</button>
+  </div>
+</div>
+
+<button class="zen-fab" onclick="toggleZen()">⛶ Exit Focus</button>
+
+<div class="site-preview" id="siteModal">
+  <div class="lb-top">
+    <span style="font-size:13px;font-weight:700">Live Site Preview</span>
+    <div style="display:flex;gap:6px">
+      <button class="msg-act pri" onclick="downloadSite()">Save .html</button>
+      <button class="icon-btn" onclick="closeSite()">✕</button>
+    </div>
+  </div>
+  <iframe id="siteFrame" sandbox="allow-scripts" title="Site Preview"></iframe>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const store = {
+  get ollama(){ return (localStorage.getItem('at_ollama') || (window.StudioNative?.getOllamaUrl?.()||'')).replace(/\/+$/,''); },
+  get comfy(){ return (localStorage.getItem('at_comfy') || (window.StudioNative?.getComfyUrl?.()||'')).replace(/\/+$/,''); },
+};
+const RATIOS = { '1:1':[1024,1024], '3:4':[832,1152], '4:3':[1152,832], '9:16':[768,1344], '16:9':[1344,768] };
+const QUALS = { fast:{label:'Fast · 16',steps:16}, bal:{label:'Balanced · 24',steps:24}, hd:{label:'HD · 32',steps:32} };
+
+let mode = 'chat', ollamaModels = [], comfyCkpts = [];
+let opts = { ar:'1:1', qual:'bal', seed:'', cfg:5.5, neg:'blurry, bad anatomy, deformed hands, watermark, low quality' };
+let chats = JSON.parse(localStorage.getItem('at_chats') || '[]');
+let favs = new Set(JSON.parse(localStorage.getItem('at_favs') || '[]'));
+let activeId = localStorage.getItem('at_active') || '';
+let galFavOnly = false, lbState = null, curSiteHtml = '';
+let streamCtrl = null, busy = false;
+
+const $ = id => document.getElementById(id);
+const feed = $('feed'), promptEl = $('prompt');
+function esc(s){ return String(s||'').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(window._tt); window._tt=setTimeout(()=>t.classList.remove('show'),2200); }
+function saveChats(){ localStorage.setItem('at_chats', JSON.stringify(chats.slice(0,40))); localStorage.setItem('at_active', activeId); }
+function curChat(){ let c=chats.find(x=>x.id===activeId); if(!c){ c={id:'c_'+Date.now(),title:'New Chat',messages:[]}; chats.unshift(c); activeId=c.id; saveChats(); } return c; }
+function newChat(){ const c={id:'c_'+Date.now(),title:'New Chat',messages:[]}; chats.unshift(c); activeId=c.id; saveChats(); toggleDrawer(false); renderFeed(); renderChatList(); }
+function openChat(id){ activeId=id; saveChats(); toggleDrawer(false); renderFeed(); }
+function delChat(id,ev){ ev.stopPropagation(); chats=chats.filter(x=>x.id!==id); if(activeId===id) activeId=chats[0]?.id||''; saveChats(); renderChatList(); renderFeed(); }
+function togglePin(id,ev){ ev.stopPropagation(); const c=chats.find(x=>x.id===id); if(c){ c.pinned=!c.pinned; saveChats(); renderChatList(); } }
+function renderChatList(){
+  const sorted=[...chats].sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned));
+  $('chatList').innerHTML = sorted.map(c=>`<div class="chat-row ${c.id===activeId?'active':''}" onclick="openChat('${c.id}')"><span>${c.pinned?'📌 ':''}${esc(c.title)}</span><button onclick="togglePin('${c.id}',event)">${c.pinned?'•':'📌'}</button><button onclick="delChat('${c.id}',event)">×</button></div>`).join('') || '<div style="font-size:12px;color:var(--muted);padding:8px">No chats yet.</div>';
+}
+let micRec=null;
+function toggleMic(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR) return toast('Voice input unavailable in this WebView');
+  if(micRec){ try{micRec.stop();}catch(_){} micRec=null; return toast('Mic stopped'); }
+  micRec=new SR(); micRec.lang='en-US';
+  micRec.onresult=e=>{ const t=e.results?.[0]?.[0]?.transcript||''; if(t){ promptEl.value=(promptEl.value?promptEl.value+' ':'')+t; toast('Captured!'); } };
+  micRec.onerror=()=>{ toast('Mic unavailable'); micRec=null; };
+  micRec.onend=()=>{ micRec=null; };
+  try{ micRec.start(); toast('Listening…'); }catch(_){ micRec=null; }
+}
+
+function scoreCoder(n){
+  const l = String(n||'').toLowerCase();
+  if(l.includes('qwen3-coder')) return 100;
+  if(l.includes('qwen2.5-coder')) return 95;
+  if(l.includes('devstral')) return 92;
+  if(l.includes('qwen3:14b')) return 84;
+  if(l.includes('qwen3:8b')||l.includes('gemma3')) return 70;
+  return 40;
+}
+function bestChatModel(){ return ollamaModels[0] || ''; }
+function bestCoderModel(){ return [...ollamaModels].sort((a,b)=>scoreCoder(b)-scoreCoder(a))[0] || ''; }
+
+window.__atelierBack = function(){
+  if($('siteModal').classList.contains('open')){ closeSite(); return true; }
+  if($('lightbox').classList.contains('open')){ closeLb(); return true; }
+  if($('galSheet').classList.contains('open')){ closeSheet('galSheet'); return true; }
+  if($('cfgSheet').classList.contains('open')){ closeSheet('cfgSheet'); return true; }
+  if($('optSheet').classList.contains('open')){ closeSheet('optSheet'); return true; }
+  if($('drawer').classList.contains('open')){ toggleDrawer(false); return true; }
+  return false;
+};
+function toggleDrawer(o){ $('drawer').classList.toggle('open',o); $('drawerScrim').classList.toggle('open',o); if(o) renderChatList(); }
+function openCfg(){ $('ollamaUrl').value=store.ollama; $('comfyUrl').value=store.comfy; $('testStatus').textContent=''; $('cfgSheet').classList.add('open'); }
+function openOpts(){ $('optSeed').value=opts.seed; $('optCfg').value=opts.cfg; $('optNeg').value=opts.neg; renderOptPills(); $('optSheet').classList.add('open'); }
+function closeSheet(id){ $(id).classList.remove('open'); }
+function renderOptPills(){
+  $('arPills').innerHTML = Object.keys(RATIOS).map(k=>`<button class="opt-pill ${opts.ar===k?'active':''}" onclick="opts.ar='${k}';renderOptPills()">${k}</button>`).join('');
+  $('qPills').innerHTML = Object.entries(QUALS).map(([k,v])=>`<button class="opt-pill ${opts.qual===k?'active':''}" onclick="opts.qual='${k}';renderOptPills()">${v.label}</button>`).join('');
+}
+function applyOpts(){ opts.seed=$('optSeed').value.trim(); opts.cfg=Math.max(1,Math.min(15,parseFloat($('optCfg').value)||5.5)); opts.neg=$('optNeg').value.trim()||'blurry, bad anatomy'; closeSheet('optSheet'); renderChips(); }
+function renderChips(){
+  const a=[];
+  if(mode==='image'){ if(opts.ar!=='1:1') a.push(`<span class="chip">${opts.ar}</span>`); if(opts.qual!=='bal') a.push(`<span class="chip">${QUALS[opts.qual].label}</span>`); if(opts.seed) a.push(`<span class="chip">Seed ${esc(opts.seed)}</span>`); }
+  if(mode==='site') a.push(`<span class="chip">Sandboxed Site Builder</span>`);
+  $('chipsBar').innerHTML = a.join('');
+}
+function setMode(m){
+  mode=m;
+  $('mChat').classList.toggle('active', m==='chat');
+  $('mImage').classList.toggle('active', m==='image');
+  $('mSite').classList.toggle('active', m==='site');
+  promptEl.placeholder = m==='image'?'Describe image…':m==='site'?'Describe website or edits…':'Ask anything (live streaming)…';
+  syncModels(); renderChips();
+}
+function prefill(t){ promptEl.value=t; promptEl.focus(); }
+function switchToServerMode(){ toggleDrawer(false); try{ window.StudioNative?.goStandby?.(); }catch(_){} }
+
+async function saveCfg(){
+  const o=$('ollamaUrl').value.trim().replace(/\/+$/,''), c=$('comfyUrl').value.trim().replace(/\/+$/,'');
+  localStorage.setItem('at_ollama',o); localStorage.setItem('at_comfy',c);
+  try{ window.StudioNative?.saveDirectUrls?.(o,c); }catch(_){}
+  $('testStatus').textContent='Testing…';
+  await refreshModels();
+  const msg=`Ollama: ${ollamaModels.length?ollamaModels.length+' models':'offline'} · ComfyUI: ${comfyCkpts.length?comfyCkpts.length+' ckpts':'offline'}`;
+  $('testStatus').textContent=msg; toast(msg);
+  if(ollamaModels.length||comfyCkpts.length) setTimeout(()=>closeSheet('cfgSheet'),500);
+}
+function syncModels(){
+  const list = mode==='image' ? comfyCkpts : (mode==='site' ? [...ollamaModels].sort((a,b)=>scoreCoder(b)-scoreCoder(a)) : ollamaModels);
+  $('modelSel').innerHTML = '<option value="">Auto model</option>' + list.map(m=>`<option value="${esc(m)}">${esc(m.replace(/\.(safetensors|ckpt)$/i,''))}</option>`).join('');
+}
+async function refreshModels(){
+  $('olPill').className='ep-pill loading'; $('cfPill').className='ep-pill loading';
+  ollamaModels=[]; comfyCkpts=[];
+  if(store.ollama){ try{ const d=await (await fetch(store.ollama+'/api/tags')).json(); ollamaModels=(d.models||[]).map(x=>x.name); }catch(_){} }
+  if(store.comfy){ try{ const d=await (await fetch(store.comfy+'/object_info/CheckpointLoaderSimple')).json(); comfyCkpts=d?.CheckpointLoaderSimple?.input?.required?.ckpt_name?.[0]||[]; }catch(_){} }
+  $('olPill').className='ep-pill'+(ollamaModels.length?' ok':'');
+  $('cfPill').className='ep-pill'+(comfyCkpts.length?' ok':'');
+  syncModels();
+}
+
+function extractHtml(raw){
+  let t=String(raw||'').replace(/<think>[\s\S]*?<\/think>/gi,'').trim();
+  const m=t.match(/```(?:html|htm)?\s*([\s\S]*?)```/i);
+  if(m) t=m[1].trim();
+  const s=t.search(/<!doctype\s+html|<html[\s>]/i);
+  if(s>=0) t=t.slice(s);
+  return t;
+}
+
+function renderFeed(){
+  const c=curChat();
+  if(!c.messages.length){
+    feed.innerHTML=`<div class="welcome">
+      <div class="orb-wrap"><div class="orb-glow"></div><div class="orb-ring"></div><div class="orb-core">A·</div></div>
+      <h1>Atelier AI<span>.</span></h1>
+      <p>Full mobile studio — live streaming chat, images, and sandboxed website builder connected directly to your host.</p>
+      <div class="starters">
+        <button class="starter" onclick="setMode('chat');prefill('Give me 3 sharp game mechanic ideas')"><span class="s-ico">✦</span><div><b>Stream Chat</b><small>Real-time replies with instant Stop</small></div></button>
+        <button class="starter" onclick="setMode('image');prefill('Rainy neon cyberpunk alley, wet reflections, 35mm cinematic')"><span class="s-ico">◈</span><div><b>Generate Image</b><small>Auto-selects your checkpoint</small></div></button>
+        <button class="starter" onclick="setMode('site');prefill('Build a sleek dark landing page with hero, features, and contact form')"><span class="s-ico">&lt;/&gt;</span><div><b>Build a Website</b><small>Auto-uses best coder model + live preview</small></div></button>
+      </div>
+    </div>`;
+    return;
+  }
+  feed.innerHTML = c.messages.map((m,i)=>{
+    const img = m.img ? `<img class="gen-img" src="${esc(m.img)}" onclick="openLb(${i})">` : '';
+    const siteBtn = m.siteHtml ? `<button class="msg-act pri" onclick="openSite(${i})">▷ Live Preview</button>` : '';
+    const acts = m.role==='a' ? `<div class="msg-meta">${m.model?`<span>${esc(m.model.replace(/\.(safetensors|ckpt)$/i,''))}</span>`:''}${siteBtn}<button class="msg-act" onclick="copyMsg(${i})">Copy</button></div>` : '';
+    return `<div class="msg-wrap ${m.role}"><div class="msg">${esc(m.text)}${img}</div>${acts}</div>`;
+  }).join('');
+  feed.scrollTop = feed.scrollHeight;
+}
+function copyMsg(i){ const m=curChat().messages[i]; if(m) navigator.clipboard?.writeText(m.siteHtml||m.prompt||m.text).then(()=>toast('Copied!')); }
+function openLb(i){ const m=curChat().messages[i]; if(!m?.img) return; lbState=m; $('lbImg').src=m.img; $('lbTitle').textContent=m.model||'Preview'; $('lightbox').classList.add('open'); }
+function closeLb(){ $('lightbox').classList.remove('open'); }
+function copyLb(){ if(lbState) navigator.clipboard?.writeText(lbState.prompt||'').then(()=>toast('Prompt copied')); }
+function reuseLbSeed(){ if(!lbState) return; opts.seed=lbState.seed!=null?String(lbState.seed):''; setMode('image'); prefill(lbState.prompt||''); closeLb(); renderChips(); }
+function openLbExt(){ if(lbState?.img) window.open(lbState.img,'_blank'); }
+function openSite(i){ const m=curChat().messages[i]; if(!m?.siteHtml) return; curSiteHtml=m.siteHtml; $('siteFrame').srcdoc=curSiteHtml; $('siteModal').classList.add('open'); }
+function closeSite(){ $('siteModal').classList.remove('open'); }
+function downloadSite(){
+  const b=new Blob([curSiteHtml],{type:'text/html'}), u=URL.createObjectURL(b), a=document.createElement('a');
+  a.href=u; a.download='atelier-site.html'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),4000);
+}
+function exportMobileChat(){
+  const c=curChat();
+  const md=[`# ${c.title||'Atelier AI Chat'}`,''].concat((c.messages||[]).map(m=>`## ${m.role==='u'?'User':'Assistant'}\n${m.text||''}\n`)).join('\n');
+  const b=new Blob([md],{type:'text/markdown'}), u=URL.createObjectURL(b), a=document.createElement('a');
+  a.href=u; a.download='atelier-chat.md'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),4000);
+  toast('Exported chat (.md)');
+}
+function toggleZen(){ document.body.classList.toggle('zen'); }
+function expandBracedWildcards(tpl, cap=16){
+  const re=/\{([^{}]+)\}/g;
+  const line=String(tpl||'').trim(); if(!line) return [];
+  const matches=[...line.matchAll(re)];
+  if(!matches.length) return line.split('|').map(s=>s.trim()).filter(Boolean).slice(0,cap);
+  const lists=matches.map(m=>m[1].split('|').map(s=>s.trim()).filter(Boolean));
+  const parts=line.split(re), lits=parts.filter((_,i)=>i%2===0), out=[];
+  const walk=(i,cur)=>{ if(out.length>=cap) return; if(i===lists.length){ out.push(cur+lits[i]); return; } for(const o of lists[i]) walk(i+1,cur+lits[i]+o); };
+  walk(0,'');
+  return out.slice(0,cap);
+}
+async function openMobileBatch(){
+  const raw=prompt('Prompt with {a|b|c} wildcards OR multiple prompts separated by | :','cyberpunk alley in {sunny|rainy|foggy} weather');
+  if(!raw?.trim()) return;
+  const list=expandBracedWildcards(raw,12);
+  if(!list.length) return;
+  if(!confirm(`Queue ${list.length} variation(s)?\n\n`+list.slice(0,4).join('\n'))) return;
+  setMode('image');
+  for(const p of list){ promptEl.value=p; await send(); }
+  toast(`Finished batch (${list.length})`);
+}
+function getVault(){ try{ return JSON.parse(localStorage.getItem('at_vault')||'[]'); }catch(_){ return []; } }
+function putVault(items){ localStorage.setItem('at_vault', JSON.stringify(items.slice(0,80))); }
+function saveLbToVault(){
+  const p=lbState?.prompt||''; if(!p) return toast('No prompt attached to this image.');
+  const items=getVault();
+  items.unshift({id:'v'+Date.now(),name:p.slice(0,32),prompt:p,seed:lbState.seed||'',model:lbState.model||'',mode:'image'});
+  putVault(items); toast('Saved recipe to Prompt Vault ★');
+}
+function addVaultFromComposer(){
+  const p=promptEl.value.trim(); if(!p) return toast('Type a prompt first.');
+  const items=getVault();
+  items.unshift({id:'v'+Date.now(),name:p.slice(0,32),prompt:p,seed:opts.seed||'',model:$('modelSel').value||'',mode});
+  putVault(items); renderVault(); toast('Saved recipe ★');
+}
+function renderVault(){
+  const items=getVault();
+  $('vaultList').innerHTML=items.map((c,i)=>`<div class="vault-card"><div style="display:flex;justify-content:space-between;gap:6px"><b style="font-size:12.5px">${esc(c.name)}</b><span style="font-size:10px;color:var(--accent)">${esc((c.mode||'image').toUpperCase())}</span></div><p>${esc(c.prompt)}</p><div style="display:flex;gap:6px"><button class="msg-act pri" onclick="useVault(${i})">Use</button><button class="msg-act" onclick="delVault(${i})">Delete</button></div></div>`).join('')||'<div style="color:var(--muted);font-size:12px;padding:12px">No saved recipes yet — tap ★ Save on any image or ＋ Save Current!</div>';
+}
+function openVaultSheet(){ renderVault(); $('vaultSheet').classList.add('open'); }
+function useVault(i){ const c=getVault()[i]; if(!c) return; if(c.mode) setMode(c.mode); if(c.seed) opts.seed=String(c.seed); promptEl.value=c.prompt; closeSheet('vaultSheet'); toast('Loaded recipe'); }
+function delVault(i){ const items=getVault(); items.splice(i,1); putVault(items); renderVault(); }
+function exportVaultJson(){
+  const b=new Blob([JSON.stringify({app:'atelier-ai',version:1,cards:getVault()},null,2)],{type:'application/json'});
+  const u=URL.createObjectURL(b), a=document.createElement('a'); a.href=u; a.download='atelier-prompt-vault.json';
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(u),4000);
+  toast('Exported Prompt Vault JSON');
+}
+async function importVaultJson(file){
+  if(!file) return;
+  try{
+    const d=JSON.parse(await file.text());
+    const incoming=Array.isArray(d)?d:(d.cards||[]);
+    const cur=getVault(), seen=new Set(cur.map(x=>`${x.prompt}|${x.model}|${x.seed}`));
+    let added=0;
+    for(const c of incoming){
+      if(!c?.prompt) continue;
+      const k=`${c.prompt}|${c.model||''}|${c.seed||''}`;
+      if(seen.has(k)) continue;
+      seen.add(k); cur.unshift({id:c.id||('v'+Date.now()+added),name:c.name||c.prompt.slice(0,32),prompt:c.prompt,seed:c.seed||'',model:c.model||'',mode:c.mode||'image'}); added++;
+    }
+    putVault(cur); renderVault(); toast(`Imported ${added} recipe(s)!`);
+  }catch(_){ toast('Invalid JSON file'); }
+}
+async function convertLbImg(){
+  const fmt=prompt('Convert image format (png / jpg / webp):','webp');
+  if(!fmt) return;
+  const f=fmt.trim().toLowerCase();
+  const mime=f==='jpg'||f==='jpeg'?'image/jpeg':f==='webp'?'image/webp':'image/png';
+  const ext=f==='jpeg'?'jpg':(f==='jpg'||f==='webp'?f:'png');
+  try{
+    const img=new Image(); img.crossOrigin='anonymous'; img.src=$('lbImg').src; await img.decode();
+    const cv=document.createElement('canvas'); cv.width=img.naturalWidth; cv.height=img.naturalHeight;
+    cv.getContext('2d').drawImage(img,0,0);
+    const u=cv.toDataURL(mime,0.92), a=document.createElement('a');
+    a.href=u; a.download=`atelier-export.${ext}`; document.body.appendChild(a); a.click(); a.remove();
+    toast(`Converted → .${ext.toUpperCase()}`);
+  }catch(e){ toast('Convert failed (CORS/load)'); }
+}
+async function exportMobileGrid(){
+  const imgs=[]; chats.forEach(c=>(c.messages||[]).forEach(m=>{ if(m.img) imgs.push(m); }));
+  const list=(galFavOnly?imgs.filter(m=>favs.has(m.img)):imgs).slice(0,9);
+  if(!list.length) return toast('No saved images yet.');
+  const cols=list.length<=4?2:3, rows=Math.ceil(list.length/cols), cw=260, ch=260, p=10;
+  const cv=document.createElement('canvas'); cv.width=p+cols*(cw+p); cv.height=42+rows*(ch+34+p);
+  const ctx=cv.getContext('2d'); ctx.fillStyle='#0b0d12'; ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.fillStyle='#f3c1a2'; ctx.font='bold 16px system-ui'; ctx.fillText(`Atelier AI Grid (${list.length})`,p,26);
+  for(let i=0;i<list.length;i++){
+    const x=p+(i%cols)*(cw+p), y=42+Math.floor(i/cols)*(ch+34+p);
+    try{ const im=new Image(); im.crossOrigin='anonymous'; im.src=list[i].img; await im.decode(); ctx.drawImage(im,x,y,cw,ch); }catch(_){ ctx.fillStyle='#1d212b'; ctx.fillRect(x,y,cw,ch); }
+    ctx.fillStyle='#e5e7eb'; ctx.font='11px system-ui'; ctx.fillText(`#${i+1} seed:${list[i].seed||'auto'}`,x+6,y+ch+19);
+  }
+  const a=document.createElement('a'); a.href=cv.toDataURL('image/png'); a.download='atelier-grid.png'; document.body.appendChild(a); a.click(); a.remove();
+  toast('Exported Contact Sheet PNG!');
+}
+let mobSkCol='#e59164', mobSkReady=false;
+function openSketchSheet(){
+  $('sketchSheet').classList.add('open');
+  if(mobSkReady) return;
+  mobSkReady=true;
+  const cv=$('mobSkCanvas'), ctx=cv.getContext('2d');
+  ctx.fillStyle='#12151c'; ctx.fillRect(0,0,cv.width,cv.height);
+  let dn=false, lx=0, ly=0;
+  const pos=e=>{ const r=cv.getBoundingClientRect(); return [(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]; };
+  cv.addEventListener('pointerdown',e=>{ dn=true; [lx,ly]=pos(e); cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove',e=>{ if(!dn) return; const [x,y]=pos(e); ctx.strokeStyle=mobSkCol; ctx.lineWidth=6; ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(lx,ly); ctx.lineTo(x,y); ctx.stroke(); [lx,ly]=[x,y]; });
+  cv.addEventListener('pointerup',()=>{ dn=false; });
+}
+function clearMobSketch(){ const cv=$('mobSkCanvas'), ctx=cv.getContext('2d'); ctx.fillStyle='#12151c'; ctx.fillRect(0,0,cv.width,cv.height); }
+function saveMobSketch(){ const a=document.createElement('a'); a.href=$('mobSkCanvas').toDataURL('image/png'); a.download='atelier-sketch.png'; document.body.appendChild(a); a.click(); a.remove(); }
+function sendMobSketchToChat(){
+  const url=$('mobSkCanvas').toDataURL('image/png');
+  const c=curChat(); c.messages.push({role:'u',text:'Sketch reference',img:url,prompt:'Sketch reference'});
+  saveChats(); renderFeed(); closeSheet('sketchSheet'); toast('Pinned sketch in Chat!');
+}
+let mobTileOn=false;
+function toggleTileLb(){
+  mobTileOn=!mobTileOn;
+  const img=$('lbImg'), body=img.parentElement;
+  if(mobTileOn){
+    img.style.display='none';
+    body.style.backgroundImage=`url('${img.src}')`;
+    body.style.backgroundRepeat='repeat';
+    body.style.backgroundSize='33.333% 33.333%';
+    toast('3×3 Seamless Tile View ON');
+  }else{
+    img.style.display=''; body.style.backgroundImage=''; body.style.backgroundRepeat=''; body.style.backgroundSize='';
+  }
+}
+async function cropLbImg(){
+  const p=prompt('Preset (16:9 / 9:16 / 1:1 / 512):','1:1'); if(!p) return;
+  const wm=prompt('Optional corner watermark (blank = none):','')||'';
+  const map={'16:9':[1920,1080],'9:16':[1080,1920],'1:1':[1024,1024],'512':[512,512]};
+  const [tw,th]=map[p.trim()]||[1024,1024];
+  try{
+    const img=new Image(); img.crossOrigin='anonymous'; img.src=$('lbImg').src; await img.decode();
+    const cv=document.createElement('canvas'); cv.width=tw; cv.height=th;
+    const ctx=cv.getContext('2d');
+    const sc=Math.max(tw/img.naturalWidth, th/img.naturalHeight);
+    const sw=tw/sc, sh=th/sc;
+    ctx.drawImage(img,(img.naturalWidth-sw)/2,(img.naturalHeight-sh)/2,sw,sh,0,0,tw,th);
+    if(wm.trim()){
+      ctx.font=`bold ${Math.max(18,Math.round(th/28))}px system-ui`;
+      const m=ctx.measureText(wm.trim());
+      ctx.fillStyle='rgba(0,0,0,0.5)'; ctx.fillRect(tw-m.width-28,th-50,m.width+18,34);
+      ctx.fillStyle='rgba(255,255,255,0.9)'; ctx.fillText(wm.trim(),tw-m.width-19,th-26);
+    }
+    const a=document.createElement('a'); a.href=cv.toDataURL('image/png'); a.download=`atelier-${tw}x${th}.png`;
+    document.body.appendChild(a); a.click(); a.remove(); toast(`Saved ${tw}×${th} PNG!`);
+  }catch(_){ toast('Crop failed (CORS/load)'); }
+}
+const mobChimeOn=()=>localStorage.getItem('at_chime')!=='0';
+function toggleMobChime(){
+  const next=!mobChimeOn(); localStorage.setItem('at_chime',next?'1':'0');
+  const b=$('chimeBtn'); if(b) b.textContent=`🔔 Chime: ${next?'ON':'OFF'}`;
+  if(next) playMobChime();
+}
+function setMobDensity(cols){
+  const g=$('galGrid'); if(g) g.style.gridTemplateColumns=`repeat(${cols},minmax(0,1fr))`;
+  toast(cols===3?'Compact grid':'Cozy grid');
+}
+function setMobAccent(hex){
+  document.documentElement.style.setProperty('--accent', hex);
+  localStorage.setItem('at_accent', hex);
+  toast('Accent updated!');
+}
+try{ const _a=localStorage.getItem('at_accent'); if(_a) document.documentElement.style.setProperty('--accent', _a); }catch(_){}
+async function syncPcVault(){
+  const host=(store.ollama||store.comfy||'').replace(/:\d+$/,'');
+  if(!host) return toast('Set PC Ollama/ComfyUI URL in ⚙ first.');
+  try{
+    const r=await fetch(host+':8000/api/vault');
+    if(!r.ok) throw new Error('PC Studio not reachable');
+    const d=await r.json(), cur=getVault(), seen=new Set(cur.map(x=>`${x.prompt}|${x.model}|${x.seed}`));
+    let added=0;
+    for(const c of (d.cards||[])){ const k=`${c.prompt}|${c.model||''}|${c.seed||''}`; if(c.prompt && !seen.has(k)){ seen.add(k); cur.unshift(c); added++; } }
+    putVault(cur); renderVault(); toast(`Synced +${added} recipe(s) from PC!`);
+  }catch(_){ toast('Enable PC Studio Remote Mode on Wi-Fi (or use JSON export/import).'); }
+}
+function playMobChime(){
+  if(!mobChimeOn()) return;
+  try{
+    const ac=new (window.AudioContext||window.webkitAudioContext)(), t=ac.currentTime;
+    const o=ac.createOscillator(), g=ac.createGain();
+    o.frequency.value=587.33; g.gain.setValueAtTime(0.001,t);
+    g.gain.exponentialRampToValueAtTime(0.08,t+0.02);
+    g.gain.exponentialRampToValueAtTime(0.001,t+0.35);
+    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t+0.38);
+  }catch(_){}
+}
+
+function toggleFav(img){ if(favs.has(img)) favs.delete(img); else favs.add(img); localStorage.setItem('at_favs', JSON.stringify([...favs])); renderGal(); }
+function toggleGalFavOnly(){ galFavOnly=!galFavOnly; $('galFavBtn').classList.toggle('active', galFavOnly); renderGal(); }
+function openGallery(){ renderGal(); $('galSheet').classList.add('open'); }
+function renderGal(){
+  const imgs=[];
+  chats.forEach(c=>(c.messages||[]).forEach(m=>{ if(m.img) imgs.push(m); }));
+  const list = galFavOnly ? imgs.filter(m=>favs.has(m.img)) : imgs;
+  $('galGrid').innerHTML = list.map(m=>`<div class="gal-item"><img src="${esc(m.img)}" onclick="closeSheet('galSheet');lbState=${JSON.stringify({img:m.img,model:m.model,prompt:m.prompt,seed:m.seed}).replace(/"/g,'&quot;')};$('lbImg').src='${esc(m.img)}';$('lightbox').classList.add('open')"><button class="gal-star" onclick="event.stopPropagation();toggleFav('${esc(m.img)}')">${favs.has(m.img)?'★':'☆'}</button></div>`).join('') || '<div style="grid-column:1/-1;color:var(--muted);font-size:12px;padding:14px">No saved images yet.</div>';
+}
+
+async function enhancePrompt(){
+  const raw=promptEl.value.trim(); if(!raw) return toast('Type a short prompt first.');
+  if(!store.ollama||!ollamaModels.length) return openCfg();
+  toast('Enhancing…');
+  try{
+    const m=bestCoderModel()||bestChatModel();
+    const r=await fetch(store.ollama+'/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:m,stream:false,messages:[{role:'system',content:'Expand this into one crisp detailed prompt. Return ONLY the improved prompt.'},{role:'user',content:raw}]})});
+    const d=await r.json();
+    const next=(d?.message?.content||'').replace(/<think>[\s\S]*?<\/think>/gi,'').trim();
+    if(next){ promptEl.value=next; toast('Enhanced!'); }
+  }catch(e){ toast('Enhance failed: '+e.message); }
+}
+
+function setBusy(on){
+  busy=on; const btn=$('sendBtn');
+  btn.textContent = on ? '■' : '↑';
+  btn.classList.toggle('stop', on);
+}
+function onSendOrStop(){
+  if(busy && streamCtrl){ streamCtrl.abort(); streamCtrl=null; return; }
+  if(!busy) send();
+}
+
+async function send(){
+  const text=promptEl.value.trim(); if(!text) return;
+  const chat=curChat(); if(!chat.messages.length) chat.title=text.slice(0,30);
+  promptEl.value=''; chat.messages.push({role:'u',text}); saveChats(); renderFeed();
+  setBusy(true);
+  try{
+    if(mode==='chat' || mode==='site'){
+      if(!store.ollama){ chat.messages.push({role:'a',text:'Tap ⚙ to add your Ollama URL.'}); saveChats(); renderFeed(); openCfg(); return; }
+      const model = $('modelSel').value || (mode==='site'?bestCoderModel():bestChatModel());
+      if(!model){ chat.messages.push({role:'a',text:'Ollama unreachable at '+store.ollama}); saveChats(); renderFeed(); return; }
+      const sys = mode==='site'
+        ? [{role:'system',content:'Output ONE complete self-contained responsive HTML5 website inside ```html ... ``` with modern CSS/JS and zero commentary.'}]
+        : [];
+      const holder=document.createElement('div'); holder.className='msg-wrap a';
+      const bubble=document.createElement('div'); bubble.className='msg'; bubble.textContent='Thinking…';
+      holder.appendChild(bubble); feed.appendChild(holder); feed.scrollTop=feed.scrollHeight;
+      streamCtrl = new AbortController();
+      const resp = await fetch(store.ollama+'/api/chat',{
+        method:'POST', headers:{'Content-Type':'application/json'}, signal:streamCtrl.signal,
+        body:JSON.stringify({model, stream:true, messages:[...sys, ...chat.messages.filter(m=>!m.img).slice(-10).map(m=>({role:m.role==='u'?'user':'assistant',content:m.siteHtml||m.text}))]})
+      });
+      const reader=resp.body.getReader(), dec=new TextDecoder();
+      let buf='', carry='';
+      while(true){
+        const {done,value}=await reader.read(); if(done) break;
+        carry+=dec.decode(value,{stream:true});
+        const lines=carry.split('\n'); carry=lines.pop()||'';
+        for(const ln of lines){
+          if(!ln.trim()) continue;
+          try{
+            const o=JSON.parse(ln);
+            const p=o?.message?.content||'';
+            if(p){ buf+=p; bubble.textContent=buf.replace(/<think>[\s\S]*?<\/think>/gi,''); feed.scrollTop=feed.scrollHeight; }
+          }catch(_){}
+        }
+      }
+      if(mode==='site'){
+        const html=extractHtml(buf);
+        chat.messages.push({role:'a',text:`Website ready (${html.length.toLocaleString()} chars) — tap Live Preview.`,siteHtml:html,model,prompt:text});
+      } else {
+        chat.messages.push({role:'a',text:buf.replace(/<think>[\s\S]*?<\/think>/gi,'').trim()||'(empty)',model,prompt:text});
+      }
+      saveChats(); renderFeed();
+    } else {
+      if(!store.comfy){ chat.messages.push({role:'a',text:'Tap ⚙ to add your ComfyUI URL.'}); saveChats(); renderFeed(); openCfg(); return; }
+      const ckpt=$('modelSel').value||comfyCkpts[0];
+      if(!ckpt){ chat.messages.push({role:'a',text:'No checkpoints found at '+store.comfy}); saveChats(); renderFeed(); return; }
+      const [w,h]=RATIOS[opts.ar]||[1024,1024], steps=QUALS[opts.qual]?.steps||24;
+      const seed=opts.seed?parseInt(opts.seed,10):Math.floor(Math.random()*2147483647);
+      const t0=Date.now();
+      const holder=document.createElement('div'); holder.className='msg-wrap a';
+      holder.innerHTML=`<div class="msg">Generating ${opts.ar} · ${steps} steps…<div class="shimmer-card">Crafting image</div></div>`;
+      feed.appendChild(holder); feed.scrollTop=feed.scrollHeight;
+      const wf={'1':{class_type:'CheckpointLoaderSimple',inputs:{ckpt_name:ckpt}},'2':{class_type:'CLIPTextEncode',inputs:{text,clip:['1',1]}},'3':{class_type:'CLIPTextEncode',inputs:{text:opts.neg,clip:['1',1]}},'4':{class_type:'EmptyLatentImage',inputs:{width:w,height:h,batch_size:1}},'5':{class_type:'KSampler',inputs:{model:['1',0],positive:['2',0],negative:['3',0],latent_image:['4',0],seed,steps,cfg:opts.cfg,sampler_name:'dpmpp_2m',scheduler:'karras',denoise:1}},'6':{class_type:'VAEDecode',inputs:{samples:['5',0],vae:['1',2]}},'7':{class_type:'SaveImage',inputs:{images:['6',0],filename_prefix:'AtelierAI'}}};
+      const pr=await fetch(store.comfy+'/prompt',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:wf})});
+      const pid=(await pr.json()).prompt_id;
+      let url='';
+      for(let i=0;i<120;i++){
+        await new Promise(r=>setTimeout(r,1500));
+        const hd=await (await fetch(store.comfy+'/history/'+pid)).json();
+        const imgs=hd?.[pid]?.outputs?.['7']?.images||[];
+        if(imgs.length){ const im=imgs[0]; url=`${store.comfy}/view?filename=${encodeURIComponent(im.filename)}&subfolder=${encodeURIComponent(im.subfolder||'')}&type=${encodeURIComponent(im.type||'output')}`; break; }
+      }
+      chat.messages.push(url?{role:'a',text:`Done in ${((Date.now()-t0)/1000).toFixed(1)}s`,img:url,model:ckpt,seed,prompt:text}:{role:'a',text:'Timed out waiting for ComfyUI.',prompt:text});
+      if(url) playMobChime();
+      saveChats(); renderFeed();
+    }
+  }catch(e){
+    if(e.name==='AbortError') chat.messages.push({role:'a',text:'(stopped)'});
+    else chat.messages.push({role:'a',text:'Error: '+e.message});
+    saveChats(); renderFeed();
+  }finally{
+    streamCtrl=null; setBusy(false);
+  }
+}
+renderFeed(); refreshModels();
+</script>
+</body>
+</html>

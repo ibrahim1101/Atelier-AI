@@ -1,0 +1,27 @@
+{
+  "id": "markitdown",
+  "name": "Microsoft MarkItDown (Document Intelligence)",
+  "version": "0.1.10",
+  "api_version": "1.0",
+  "capabilities": ["document_extraction"],
+  "runtime": "python",
+  "entry": "adapter.py",
+  "isolation": "isolated-venv",
+  "venv_path": "data/engines/markitdown/.venv",
+  "dependencies": ["markitdown[all]==0.1.10"],
+  "models": [],
+  "resource_estimates": {
+    "vram_gb": 0.0,
+    "ram_gb": 0.4,
+    "disk_mb": 220
+  },
+  "config_schema": {
+    "max_chars": {"type": "int", "default": 50000, "min": 500, "max": 250000}
+  },
+  "permissions": ["filesystem_read"],
+  "network_required": false,
+  "health_check": {"entry": "adapter.py"},
+  "update_policy": "manual",
+  "license": "MIT",
+  "commercial_ok": "yes"
+}

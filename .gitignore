@@ -1,0 +1,42 @@
+# Data, caches, and runtime artifacts
+data/
+update-backups/
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
+*.log
+
+# Python / virtualenv / packaging
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+build/
+dist/
+*.spec
+
+# Android / Gradle build outputs
+mobile/android/.gradle/
+mobile/android/build/
+mobile/android/app/build/
+mobile/android/local.properties
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Reproducible release descriptions and local-only credentials
+!StudioPortable.spec
+!Ibrahim's Studio.spec
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.pfx
+*.pem
+*.key

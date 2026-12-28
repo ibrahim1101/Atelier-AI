@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c0d10">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/mobile/manifest.json">
+<title>Atelier AI</title>
+<link rel="icon" href="/favicon.ico" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css?v=atelier20">
+</head>
+<body>
+<div class="drawer-backdrop" id="drawerBackdrop" onclick="toggleDrawer(false)"></div>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand" onclick="goHome()">
+      <div class="logo">A<span>·</span></div>
+      <div class="brand-text">
+        <b>Atelier AI</b>
+        <small>LOCAL AI WORKSPACE</small>
+      </div>
+      <button class="rail-toggle-btn" id="railToggleBtn" onclick="event.stopPropagation();studioPro.toggleRail()" title="Collapse sidebar (Ctrl+B)">«</button>
+      <button class="drawer-close" onclick="event.stopPropagation();toggleDrawer(false)" aria-label="Close menu">✕</button>
+    </div>
+
+    <button class="alert-inbox" onclick="activity.inbox()">Alerts <b id="alertCount"></b></button>
+    <button class="new-chat-btn" onclick="newChat()">
+      <span class="plus">＋</span> New Chat
+      <span class="cmdk-hint" onclick="event.stopPropagation();studioUX.openPalette()" title="Command Palette (Ctrl+K)">Ctrl+K</span>
+    </button>
+
+    <nav class="main-nav" id="nav">
+      <button data-page="home" class="active"><span class="ico">⌂</span> Home</button>
+      <button data-page="chat"><span class="ico">✦</span> Chat</button>
+      <button data-page="director"><span class="ico">🎬</span> Director</button>
+      <button data-page="workspace"><span class="ico">◈</span> Workspace</button>
+      <button data-page="gallery"><span class="ico">▦</span> Gallery</button>
+      <button data-page="workshop"><span class="ico">&#9671;</span> Workshop</button>
+      <button data-page="webbuilder"><span class="ico">&lt;/&gt;</span> Web Builder</button>
+      <button data-page="characters"><span class="ico">♙</span> Characters</button>
+      <button data-page="tools"><span class="ico">⚙</span> Tools &amp; Models</button>
+      <button data-page="settings"><span class="ico">☰</span> Settings</button>
+    </nav>
+
+    <div class="side-section-label">RECENT CHATS</div>
+    <input class="chat-search" id="chatSearch" placeholder="Search chats…" oninput="onChatSearch(this.value)">
+    <div class="chat-list" id="chatList"></div>
+
+    <div class="sidebar-foot">
+      <div class="vram-pill" id="gpuPill" onclick="studioNext?.openVramMode()" style="cursor:pointer" title="Click to switch VRAM mode (Eco / Balanced / Turbo)">
+        <span class="dot" id="gpuDot"></span>
+        <span id="gpuText">Checking GPU…</span>
+      </div>
+      <div class="foot-actions">
+        <button class="icon-btn" onclick="freeAllVram()" title="Free GPU VRAM (unload Ollama + ComfyUI)">⏏ Free VRAM</button>
+        <button class="icon-btn" onclick="refreshAll()" title="Refresh status">↻</button>
+      </div>
+      <button class="shutdown-btn" onclick="shutdownStudio()" title="Stop ComfyUI & Ollama and close Atelier AI">⏻ Shutdown Studio</button>
+    </div>
+  </aside>
+
+  <main class="main" id="main"></main>
+</div>
+
+<input type="file" id="refFileInput" multiple hidden>
+<input type="file" id="poseFileInput" accept="image/*,.png,.jpg,.jpeg,.webp" hidden>
+<input type="file" id="libUploadInput" multiple hidden>
+<input type="file" id="comfyJsonInput" accept=".json" hidden>
+
+<div class="pin-overlay" id="pinOverlay">
+  <div class="pin-card">
+    <h3>Atelier AI PIN</h3>
+    <p class="hint">Enter your Remote Mode PIN from PC Settings.</p>
+    <input id="pinInput" type="password" placeholder="Studio PIN" onkeydown="if(event.key==='Enter')submitStudioPin()">
+    <button class="btn primary" style="width:100%;padding:12px" onclick="submitStudioPin()">Unlock Studio</button>
+  </div>
+</div>
+
+<div class="img-lightbox" id="imgLightbox" onclick="this.classList.remove('open')">
+  <img id="imgLightboxEl" alt="">
+</div>
+
+<div class="log-modal-overlay" id="logModal" onclick="if(event.target===this)closeLogModal()">
+  <div class="log-modal">
+    <div class="flex between" style="margin-bottom:10px;gap:8px;flex-wrap:wrap">
+      <b id="logModalTitle" style="font-size:14.5px">Job Output Log</b>
+      <div class="flex" style="gap:6px;flex-wrap:wrap">
+        <button class="btn sm" onclick="copyText($('#logModalPre')?.textContent || '')">Copy</button>
+        <select class="mini-select" id="logExportFmt" title="Export format">
+          <option value="log">.log (Plain text)</option>
+          <option value="json">.json (Diagnostic bundle)</option>
+          <option value="md">.md (Issue report)</option>
+        </select>
+        <button class="btn sm" onclick="debugLogInAntigravity()" title="Open log bundle in Antigravity">🛠 Debug in Antigravity</button>
+        <button class="btn sm primary" onclick="exportCurrentLog()">Export</button>
+        <button class="btn sm" onclick="closeLogModal()">✕ Close</button>
+      </div>
+    </div>
+    <pre id="logModalPre">Loading…</pre>
+  </div>
+</div>
+
+<div class="offline-banner" id="offlineBanner">Connection lost — retrying your PC…</div>
+
+<button class="quick-fab" aria-label="Quick actions" aria-expanded="false" onclick="quickActions(this)">+</button>
+<div id="quickPanel" hidden>
+  <button onclick="newChat()">New chat</button>
+  <button onclick="go('workshop')">Workshop</button>
+  <button onclick="go('gallery')">Gallery</button>
+  <button onclick="studioCraft.openMoodboard()">Moodboard</button>
+  <button onclick="studioCraft.openVault()">Prompt Vault</button>
+  <button onclick="studioLab.openSketchCanvas()">Quick Sketch</button>
+  <button onclick="studioLab.openAbMatrix()">A/B Matrix</button>
+  <button onclick="studioLab.openStorageStats()">Storage Stats</button>
+  <button onclick="studioCraft.toggleFocus()">Focus Mode (F11)</button>
+  <button onclick="go('settings');inspectCompatibility()">Check this PC</button>
+</div>
+<div class="queue-fab" id="queueFab" onclick="toggleQueueDrawer()" title="Open live job queue">
+  <span class="dot"></span><span id="queueFabText">0 running</span>
+</div>
+
+<div class="drawer-backdrop" id="queueBackdrop" onclick="toggleQueueDrawer(false)"></div>
+<aside class="queue-drawer" id="queueDrawer">
+  <div class="flex between" style="margin-bottom:12px">
+    <h3 style="margin:0;font-size:16px">Job Queue</h3>
+    <button class="btn sm" onclick="toggleQueueDrawer(false)">✕</button>
+  </div>
+  <div id="queueDrawerBody" class="queue-body"></div>
+</aside>
+
+<div id="toast" role="status"></div>
+<script src="/continuity.js?v=motion6"></script>
+<script src="/identity.js?v=atelier19"></script>
+<script type="module" src="/vendor/viewer.js"></script>
+<script src="/workshop.js?v=atelier17"></script>
+<script src="/activity.js?v=atelier21"></script>
+<script src="/retouch.js?v=atelier2"></script>
+<script src="/vendor/qrcode.min.js"></script>
+<script src="/creative_ui.js?v=atelier12"></script>
+<script src="/studio_craft.js?v=atelier13"></script>
+<script src="/studio_lab.js?v=atelier13"></script>
+<script src="/studio_suite.js?v=atelier17"></script>
+<script src="/studio_next2.js?v=atelier18"></script>
+<script src="/model_toggler.js?v=atelier20"></script>
+<script src="/gallery_ctx.js?v=atelier18"></script>
+<script src="/web_builder.js?v=atelier17"></script>
+<script src="/studio_ux.js?v=atelier14"></script>
+<script src="/studio_pro.js?v=atelier14"></script>
+<script src="/studio_next.js?v=atelier11"></script>
+<script src="/lu_features.js?v=atelier11"></script>
+<script src="/app.js?v=atelier21"></script>
+</body>
+</html>

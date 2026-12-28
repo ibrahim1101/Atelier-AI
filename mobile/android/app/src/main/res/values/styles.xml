@@ -1,0 +1,9 @@
+<resources>
+    <style name="Theme.IbrahimsStudio" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="android:windowBackground">@color/obsidian</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="colorPrimary">@color/accent</item>
+        <item name="colorSurface">@color/surface</item>
+    </style>
+</resources>
